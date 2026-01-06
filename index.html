@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>POS Actions</title>
+  </head>
+
+  <body>
+    <h1>POS Actions</h1>
+
+    <div id="lightningout"></div>
+
+    <script src="https://warranty2amartfurniture--amartdevp2.sandbox.my.salesforce-sites.com/posactions/lightning/lightning.out.js"></script>
+    <script>
+      const handleFlowStateChange = (event) => {
+        const interviewStatus = event?.gc?.detail?._params?.interviewStatus;
+        //Additional callback functions that can be performed based on flow event changes
+        switch (interviewStatus) {
+          case "STARTED":
+            console.log("Interview process has started.");
+            break;
+          case "FINISHED":
+            console.log("Interview process has finished.");
+            break;
+          case "ERROR":
+            console.error("An error occurred during the interview process.");
+            break;
+          default:
+            console.warn("Unknown interview status:", interviewStatus);
+        }
+      };
+
+      //Wait for the div element to load
+      function waitForElement(elementId, callback) {
+        const el = document.getElementById(elementId);
+        if (el) {
+          callback();
+        } else {
+          setTimeout(() => waitForElement(elementId, callback), 100);
+        }
+      }
+
+      waitForElement("lightningout", function () {
+        $Lightning.use(
+          "c:posActions",
+          function () {
+            $Lightning.createComponent(
+              "c:POSActionsHost",
+              {
+                flowApiName: "StoreConnect_POS_Actions", // do not change this
+                title: " ", // use a blank space to effectively hide the title
+                inputVariables: [
+                  { name: "recordId", type: "String", value: "<recordId>" },
+                  { name: "userType", type: "String", value: "<pos user role>" }
+                ]
+              },
+              "lightningout",
+              function (cmp) {
+                $A.eventService.addHandler({
+                  event: "c:flowStateChangeEvent",
+                  handler: handleFlowStateChange
+                });
+              }
+            );
+          },
+          "https://warranty2amartfurniture--amartdevp2.sandbox.my.salesforce-sites.com/posactions"
+        );
+      });
+    </script>
+  </body>
+</html>
