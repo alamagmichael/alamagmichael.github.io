@@ -3,70 +3,244 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>POS Actions</title>
+    <title>Where to Watch — Clean Sources</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f172a;
+        --fg: #e2e8f0;
+        --card: #1e293b;
+        --accent: #38bdf8;
+        --muted: #94a3b8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+        display: flex;
+        justify-content: center;
+        padding: 32px 16px 48px;
+      }
+      .shell {
+        width: min(1100px, 100%);
+      }
+      header {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(28px, 3vw, 36px);
+        letter-spacing: -0.02em;
+      }
+      p.lede {
+        margin: 0;
+        color: var(--muted);
+        max-width: 720px;
+        line-height: 1.6;
+      }
+      .search {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 20px 0 10px;
+      }
+      .search input {
+        flex: 1;
+        min-width: 220px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        border: 1px solid #334155;
+        background: #0b1220;
+        color: var(--fg);
+        font-size: 16px;
+        outline: none;
+      }
+      .search button {
+        padding: 14px 18px;
+        border: none;
+        border-radius: 12px;
+        background: var(--accent);
+        color: #0b1220;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .results {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 14px;
+      }
+      .card {
+        padding: 16px;
+        background: var(--card);
+        border-radius: 14px;
+        border: 1px solid #24304a;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .title {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: baseline;
+      }
+      .title h3 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .badge {
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.2);
+        color: var(--accent);
+        font-size: 12px;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+      }
+      .providers {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .pill {
+        padding: 6px 10px;
+        border-radius: 10px;
+        background: #0b1220;
+        color: var(--fg);
+        border: 1px solid #24304a;
+        font-size: 13px;
+      }
+      .empty {
+        margin-top: 12px;
+        color: var(--muted);
+      }
+      footer {
+        margin-top: 28px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      a {
+        color: var(--accent);
+      }
+    </style>
   </head>
-
   <body>
-    <h1>POS Actions</h1>
+    <main class="shell">
+      <header>
+        <h1>Find where to watch (official sources)</h1>
+        <p class="lede">
+          Skip the sketchy mirrors and ads. Search for a title and track the
+          legit places to stream, rent, or buy. Plug in an API (TMDB/JustWatch)
+          later for live data.
+        </p>
+      </header>
 
-    <div id="lightningout"></div>
+      <section>
+        <div class="search">
+          <input
+            id="query"
+            type="search"
+            placeholder="Search a movie or show..."
+            aria-label="Search titles"
+          />
+          <button id="searchBtn">Search</button>
+        </div>
+        <div id="results" class="results"></div>
+        <p id="emptyState" class="empty">Start typing to see matches.</p>
+      </section>
 
-    <script src="https://warranty2amartfurniture--amartdevp2.sandbox.my.salesforce-sites.com/posactions/lightning/lightning.out.js"></script>
+      <footer>
+        Want live data? Create a free TMDB API key and call
+        <code>/search/multi</code> then <code>/watch/providers</code> per result.
+        Store the key in an env on your host (don’t hardcode it in the page).
+      </footer>
+    </main>
+
     <script>
-      const handleFlowStateChange = (event) => {
-        const interviewStatus = event?.gc?.detail?._params?.interviewStatus;
-        //Additional callback functions that can be performed based on flow event changes
-        switch (interviewStatus) {
-          case "STARTED":
-            console.log("Interview process has started.");
-            break;
-          case "FINISHED":
-            console.log("Interview process has finished.");
-            break;
-          case "ERROR":
-            console.error("An error occurred during the interview process.");
-            break;
-          default:
-            console.warn("Unknown interview status:", interviewStatus);
+      const sample = [
+        {
+          title: "Dune: Part Two",
+          year: "2024",
+          where: ["Max (stream)", "Amazon (rent)", "Apple TV (buy)"]
+        },
+        {
+          title: "The Bear",
+          year: "2018–",
+          where: ["Hulu (stream)"]
+        },
+        {
+          title: "Everything Everywhere All at Once",
+          year: "2022",
+          where: ["Paramount+ (stream)", "Amazon (buy/rent)"]
+        },
+        {
+          title: "Spider-Man: Across the Spider-Verse",
+          year: "2023",
+          where: ["Netflix (stream)", "Apple TV (buy)"]
         }
+      ];
+
+      const queryInput = document.getElementById("query");
+      const resultsEl = document.getElementById("results");
+      const emptyState = document.getElementById("emptyState");
+
+      const render = (items) => {
+        resultsEl.innerHTML = "";
+        if (!items.length) {
+          emptyState.textContent = "No matches yet.";
+          return;
+        }
+        emptyState.textContent = "";
+        items.forEach((item) => {
+          const card = document.createElement("article");
+          card.className = "card";
+
+          const titleRow = document.createElement("div");
+          titleRow.className = "title";
+
+          const h3 = document.createElement("h3");
+          h3.textContent = item.title;
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = item.year;
+          titleRow.append(h3, badge);
+
+          const providers = document.createElement("div");
+          providers.className = "providers";
+          item.where.forEach((p) => {
+            const pill = document.createElement("span");
+            pill.className = "pill";
+            pill.textContent = p;
+            providers.appendChild(pill);
+          });
+
+          card.append(titleRow, providers);
+          resultsEl.appendChild(card);
+        });
       };
 
-      //Wait for the div element to load
-      function waitForElement(elementId, callback) {
-        const el = document.getElementById(elementId);
-        if (el) {
-          callback();
-        } else {
-          setTimeout(() => waitForElement(elementId, callback), 100);
+      const search = () => {
+        const term = queryInput.value.trim().toLowerCase();
+        if (!term) {
+          render([]);
+          emptyState.textContent = "Start typing to see matches.";
+          return;
         }
-      }
-
-      waitForElement("lightningout", function () {
-        $Lightning.use(
-          "c:posActions",
-          function () {
-            $Lightning.createComponent(
-              "c:POSActionsHost",
-              {
-                flowApiName: "StoreConnect_POS_Actions", // do not change this
-                title: " ", // use a blank space to effectively hide the title
-                inputVariables: [
-                  { name: "recordId", type: "String", value: "<recordId>" },
-                  { name: "userType", type: "String", value: "Manager" }
-                ]
-              },
-              "lightningout",
-              function (cmp) {
-                $A.eventService.addHandler({
-                  event: "c:flowStateChangeEvent",
-                  handler: handleFlowStateChange
-                });
-              }
-            );
-          },
-          "https://warranty2amartfurniture--amartdevp2.sandbox.my.salesforce-sites.com/posactions"
+        const filtered = sample.filter((item) =>
+          item.title.toLowerCase().includes(term)
         );
-      });
+        render(filtered);
+      };
+
+      queryInput.addEventListener("input", search);
+      document.getElementById("searchBtn").addEventListener("click", search);
     </script>
   </body>
 </html>
